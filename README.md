@@ -93,6 +93,4 @@ Besides the engine's own codes, `UNAVAILABLE` means the engine couldn't be reach
 
 ## Versions
 
-The client works with any OakDB engine that speaks the API `engine.v1`, which only grows: a newer client works with an older engine, and the other way round, except for what one of them lacks. The client has its own versions, apart from the engine's.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) to work on it.
+The client works with any OakDB engine that speaks the API `engine.v1`. Changes to `engine.v1` are backward compatible, so a newer client works with an older engine, and the other way round, except for features one of them lacks. The client is versioned separately from the engine.
