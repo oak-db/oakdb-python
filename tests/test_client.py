@@ -24,7 +24,7 @@ SCHEMA = """
         temperature f64,
         errors u32
     )
-    KEY (device, ts)
+    KEY (device, ts);
 """
 
 
@@ -65,7 +65,7 @@ def db():
                         IMAGE, "--s3-endpoint", "http://oakdb-python-s3:8333",
                         "--s3-bucket", "test")
         with oakdb.connect(f"127.0.0.1:{port(engine, 7878)}") as client:
-            retry(lambda: client.execute("SHOW TABLES"))  # until the engine is up
+            retry(lambda: client.execute("SHOW TABLES;"))  # until the engine is up
             yield client
     finally:
         docker("rm", "-f", s3, *([engine] if engine else []))
@@ -77,7 +77,7 @@ def readings(db):
     """An empty readings table, dropped after the test."""
     db.execute(SCHEMA)
     yield db
-    db.execute("DROP TABLE readings")
+    db.execute("DROP TABLE readings;")
 
 
 def test_lists_in_rows_out(readings):
@@ -92,7 +92,7 @@ def test_lists_in_rows_out(readings):
     assert added == 3
 
     # Rows come back in key order: by device, then ts.
-    result = readings.query("SELECT device, ts, temperature, errors FROM readings")
+    result = readings.query("SELECT device, ts, temperature, errors FROM readings;")
     assert result.rows_returned == 3
     assert result.names == ["device", "ts", "temperature", "errors"]
     assert result.rows() == [("a", ts[0], 20.5, 0), ("a", ts[1], 21.0, 1), ("b", ts[2], 19.5, 2)]
@@ -111,23 +111,23 @@ def test_numpy_and_pandas(readings):
     }
     assert readings.insert("readings", columns, batch_rows=300) == rows  # in 4 requests
 
-    arrays = readings.query("SELECT ts, temperature, errors FROM readings").numpy()
+    arrays = readings.query("SELECT ts, temperature, errors FROM readings;").numpy()
     assert (arrays["ts"] == ts).all()
     assert (arrays["temperature"] == columns["temperature"]).all()
     assert arrays["errors"].dtype == np.uint32  # u32 keeps its numpy type, not a plain int64
 
-    frame = readings.query("SELECT device, temperature FROM readings").pandas()
+    frame = readings.query("SELECT device, temperature FROM readings;").pandas()
     assert len(frame) == rows
     assert frame["temperature"].sum() == pytest.approx(columns["temperature"].sum())
 
 
 def test_errors(readings):
     with pytest.raises(oakdb.Error) as e:
-        readings.execute("SELEC 1")  # a typo
+        readings.execute("SELEC 1;")  # a typo
     assert e.value.code == oakdb.ErrorCode.SYNTAX
 
     with pytest.raises(oakdb.Error) as e:
-        readings.query("SELECT * FROM nowhere")
+        readings.query("SELECT * FROM nowhere;")
     assert e.value.code == oakdb.ErrorCode.TABLE_NOT_FOUND
 
     with pytest.raises(oakdb.Error) as e:
@@ -145,7 +145,7 @@ def test_a_result_of_many_messages(readings):
         "temperature": [1.0] * rows,
         "errors": [0] * rows,
     })
-    result = readings.query("SELECT * FROM readings")
+    result = readings.query("SELECT * FROM readings;")
     assert result.rows_returned == rows
     assert len(result.rows()) == rows
 
@@ -153,5 +153,5 @@ def test_a_result_of_many_messages(readings):
 def test_unreachable_engine():
     # Nothing listens on port 1: gRPC's failure becomes an oakdb.Error too.
     with oakdb.connect("127.0.0.1:1") as client, pytest.raises(oakdb.Error) as e:
-        client.execute("SHOW TABLES")
+        client.execute("SHOW TABLES;")
     assert e.value.code == oakdb.ErrorCode.UNAVAILABLE

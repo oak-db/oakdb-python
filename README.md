@@ -45,18 +45,18 @@ import oakdb
 with oakdb.connect("localhost:7878") as db:
     db.execute("""
         CREATE TABLE readings (device TEXT(8) INLINE, ts TIME(ms), temperature f64)
-        KEY (device, ts)
+        KEY (device, ts);
     """)
     db.insert("readings", {
         "device": ["a", "a", "b"],
         "ts": [1767225600000, 1767229200000, 1767225600000],
         "temperature": [20.5, 21.0, 19.5],
     })
-    for device, ts, temperature in db.query("SELECT * FROM readings").rows():
+    for device, ts, temperature in db.query("SELECT * FROM readings;").rows():
         print(device, ts, temperature)
 ```
 
-`execute` and `query` are the same: each runs one statement, with or without its `;`, and returns its result. A connection can be shared between threads.
+`execute` and `query` are the same: each runs one statement, ending in `;`, and returns its result. A connection can be shared between threads.
 
 ## Results
 
@@ -83,7 +83,7 @@ A failed request raises `oakdb.Error`, with a `code` from `oakdb.ErrorCode` and 
 
 ```python
 try:
-    db.query("SELECT * FROM nowhere")
+    db.query("SELECT * FROM nowhere;")
 except oakdb.Error as e:
     if e.code == oakdb.ErrorCode.TABLE_NOT_FOUND:
         ...

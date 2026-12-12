@@ -187,10 +187,7 @@ class Client:
         self._channel.close()
 
     def execute(self, statement: str) -> Result:
-        """Runs one statement and returns its result, streamed, so any size fits."""
-        statement = statement.strip()  # the engine needs the ; at the end
-        if not statement.endswith(";"):
-            statement += ";"
+        """Runs one statement, ending in ;, and returns its result, streamed, so any size fits."""
         result = Result()
         with calling():
             request = pb.ExecuteStatementStreamingRequest(statement=statement)
@@ -211,7 +208,7 @@ class Client:
         fails, the ones before it stay. Returns how many rows were added."""
         # The engine wants each column's exact type. A query with no rows still has the table's
         # schema, already in the form DirectInsert takes.
-        types = {c.name: c for c in self.execute(f"SELECT * FROM {table} LIMIT 0")._schema}
+        types = {c.name: c for c in self.execute(f"SELECT * FROM {table} LIMIT 0;")._schema}
         unknown = columns.keys() - types.keys()
         if unknown:
             raise Error(ErrorCode.COLUMN_NOT_FOUND, f"{table} has no column {', '.join(sorted(unknown))}")
