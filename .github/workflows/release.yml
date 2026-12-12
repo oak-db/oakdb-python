@@ -1,0 +1,23 @@
+# On a version tag, such as v0.1.0, builds the package and publishes it to PyPI. PyPI trusts this
+# workflow (trusted publishing), so no token is stored.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Check the tag matches the version
+        run: test "v$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" = "$GITHUB_REF_NAME"
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1

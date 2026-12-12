@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Copies engine.proto from an OakDB release and generates its Python code: ./sync-proto v0.1.1
+# Needs grpcio-tools: pip install grpcio-tools
+set -euo pipefail
+
+tag=${1:?usage: ./sync-proto <oakdb tag>}
+dir=src/oakdb/_proto
+
+curl -fsSL "https://raw.githubusercontent.com/oak-db/oakdb/$tag/api/proto/engine/v1/engine.proto" -o "$dir/engine.proto"
+sed -i "1i // Copied from oak-db/oakdb $tag by ./sync-proto." "$dir/engine.proto"
+
+python -m grpc_tools.protoc -I "$dir" --python_out="$dir" --grpc_python_out="$dir" "$dir/engine.proto"
+
+# The generated client imports engine_pb2 as a top-level module: import it from the package instead.
+sed -i 's/^import engine_pb2 as/from . import engine_pb2 as/' "$dir/engine_pb2_grpc.py"
