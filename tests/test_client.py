@@ -12,7 +12,7 @@ import pytest
 
 import oakdb
 
-IMAGE = os.environ.get("OAKDB_IMAGE", "ghcr.io/oak-db/oakdb:0.1.1")
+IMAGE = os.environ.get("OAKDB_IMAGE", "ghcr.io/oak-db/oakdb:0.1.2")
 SEAWEEDFS = "chrislusf/seaweedfs:4.47"
 NETWORK = "oakdb-python-test"
 UTC = datetime.timezone.utc
@@ -63,7 +63,7 @@ def db():
                         # SeaweedFS doesn't check credentials, but the engine needs some.
                         "-e", "AWS_ACCESS_KEY_ID=any", "-e", "AWS_SECRET_ACCESS_KEY=any", "-e", "AWS_REGION=us-east-1",
                         IMAGE, "--s3-endpoint", "http://oakdb-python-s3:8333",
-                        "--s3-bucket", "test")
+                        "--s3-bucket", "test", "--cache-size", "100MB")
         with oakdb.connect(f"127.0.0.1:{port(engine, 7878)}") as client:
             retry(lambda: client.execute("SHOW TABLES;"))  # until the engine is up
             yield client

@@ -10,7 +10,7 @@ python -m venv .venv
 .venv/bin/pytest
 ```
 
-They use the engine image `ghcr.io/oak-db/oakdb:0.1.1`. To use another, set `OAKDB_IMAGE`.
+They use the engine image `ghcr.io/oak-db/oakdb:0.1.2`. To use another, set `OAKDB_IMAGE`.
 
 ## The API
 
