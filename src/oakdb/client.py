@@ -203,6 +203,7 @@ class Client:
     def insert(self, table: str, columns: dict, batch_rows: int = 50_000) -> int:
         """Adds rows to table, given as columns: each column's name and its values, as a list or a
         numpy array. TIME takes datetimes (naive ones are UTC) or integers in the column's unit.
+        None, or a masked array's masked value, is NULL, and so is a nullable column left out.
 
         Sends batch_rows rows per request. Each request is added whole or not at all, but if one
         fails, the ones before it stay. Returns how many rows were added."""
@@ -217,7 +218,8 @@ class Client:
             raise ValueError("every column needs the same number of values")
         rows = lengths.pop() if lengths else 0
 
-        # Columns left out aren't checked here: the engine refuses them with COLUMN_MISMATCH.
+        # Columns left out aren't checked here: the engine makes nullable ones NULL, and refuses the
+        # others with COLUMN_MISMATCH.
         schema = pb.Schema(columns=[types[name] for name in columns])
         added = 0
         for start in range(0, rows, batch_rows):
@@ -239,19 +241,23 @@ def connect(address: str = DEFAULT_ADDRESS) -> Client:
 
 
 def column(schema, values):
-    """values as a Column of schema's type."""
+    """values as a Column of schema's type, with None as NULL."""
     if schema.type == pb.COLUMN_TYPE_TIME:
         values = ticks(values, UNITS[schema.time_unit])
     elif hasattr(values, "tolist"):  # a numpy array: protobuf takes plain Python values
         values = values.tolist()
     # One Column message per column; extend() fills the field that matches the type.
-    proto = pb.Column()
-    getattr(proto, FIELDS[schema.type]).values.extend(values)
+    field = FIELDS[schema.type]
+    proto = pb.Column(null_rows=[row for row, v in enumerate(values) if v is None])
+    if proto.null_rows:  # a NULL row still needs a value, which the engine ignores
+        zero = {"strings": "", "bytes": b""}.get(field, 0)
+        values = [zero if v is None else v for v in values]
+    getattr(proto, field).values.extend(values)
     return proto
 
 
 def ticks(values, unit) -> list[int]:
-    """TIME values as integers of unit, from datetimes, datetime64s or integers."""
+    """TIME values as integers of unit, from datetimes, datetime64s or integers. None stays None."""
     nanos, name = unit
     if hasattr(values, "dtype"):
         if values.dtype.kind == "M":

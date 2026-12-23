@@ -57,7 +57,7 @@ with oakdb.connect("localhost:7878") as db:
     result.pandas()   # a DataFrame
 ```
 
-`insert` takes lists or numpy arrays, and sends them 50,000 rows at a time: if one batch fails, the ones before it stay in. `TIME` takes `datetime`s, `datetime64`s, or integers in its unit, and comes back as `datetime`s in UTC.
+`insert` takes lists or numpy arrays, and sends them 50,000 rows at a time: if one batch fails, the ones before it stay in. `TIME` takes `datetime`s, `datetime64`s, or integers in its unit, and comes back as `datetime`s in UTC. `None` is `NULL`, both ways.
 
 ## Errors
 
